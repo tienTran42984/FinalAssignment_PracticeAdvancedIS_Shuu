@@ -2,10 +2,12 @@ from rsa.rsa_cipher import GenerateKeys, Encrypt, Decrypt
 from rsa.rsa_cipher_demo import RSADemo
 from des.des_cipher import DESDemo
 from flask import Flask, redirect, render_template, request, send_file, session
+from aes.aes_cipher import AESCipher
 import os
 
 app = Flask(__name__)
 app.secret_key = "1343"
+aes_cipher = AESCipher("my_secret_key123")
 
 CURRENT_PUBLIC_KEY = None 
 CURRENT_PRIVATE_KEY = None
@@ -100,7 +102,22 @@ def encrypt_with_key():
                 f.write(ciphertext)
             return send_file(out_path, as_attachment=True)
         
-        # case "AES": #
+        case "AES": 
+            # Key cố định
+            key_str = "mysecretkey12345"  # 16 bytes
+            aes = AESCipher(key_str)
+
+            # AES hoạt động trên dữ liệu binary, KHÔNG decode UTF-8
+            file.seek(0)
+            plaintext_bytes = file.read()
+
+            out_path = os.path.join(OUTPUT, f"{algo}_encrypted.bin")
+            ciphertext_bytes = aes.encrypt(plaintext_bytes)
+
+            with open(out_path, "wb") as f:
+                f.write(ciphertext_bytes)
+
+            return send_file(out_path, as_attachment=True)
 
         case _:
             return {"error": "Algorithm not supported"}
@@ -144,7 +161,22 @@ def decrypt_with_key():
                 f.write(plaintext)
             return send_file(out_path, as_attachment=True)
 
-        # case "AES": #
+        case "AES":
+            key_str = "mysecretkey12345"  #phải == key với encrypt
+            aes = AESCipher(key_str)
+
+            # AES là dữ liệu nhị phân > không decode UTF-8
+            file.seek(0)
+            cipher_bytes = file.read()
+
+            out_path = os.path.join(OUTPUT, f"{algo}_decrypted.txt")
+            plain_bytes = aes.decrypt(cipher_bytes)
+
+            # decrypt ra text -> convert sang UTF-8
+            with open(out_path, "w", encoding="utf-8") as f:
+                f.write(plain_bytes.decode("utf-8", errors="ignore"))
+
+            return send_file(out_path, as_attachment=True)
 
         case _:
             return {"error": "Algorithm not supported"}
